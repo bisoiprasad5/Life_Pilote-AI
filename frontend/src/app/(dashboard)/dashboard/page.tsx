@@ -18,6 +18,7 @@ import { FocusTimerCard } from '@/components/dashboard/focus-timer-card';
 import { HabitsCard } from '@/components/dashboard/habits-card';
 import { DietCard } from '@/components/dashboard/diet-card';
 import { ScheduleCard } from '@/components/dashboard/schedule-card';
+import { SmartReschedulingCard } from '@/components/dashboard/smart-rescheduling-card';
 import { useRouter } from 'next/navigation';
 import {
   Sparkles,
@@ -277,6 +278,11 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* 1.5. STEP 14: SMART RESCHEDULING BANNER (MISSED TASKS)        */}
+      {/* ------------------------------------------------------------- */}
+      <SmartReschedulingCard onTaskUpdated={loadTasks} />
 
       {/* ------------------------------------------------------------- */}
       {/* 2. OVERDUE TASKS ALERT (IF APPLICABLE)                         */}

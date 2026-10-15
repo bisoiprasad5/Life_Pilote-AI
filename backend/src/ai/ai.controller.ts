@@ -17,6 +17,11 @@ import { AiPlannerService } from './ai-planner.service';
 import { ParseTaskRequestDto } from './dto/parse-task-request.dto';
 import { WhatToDoNowRequestDto } from './dto/what-to-do-now.dto';
 import { GenerateDailyPlanDto, ApplyDailyPlanDto } from './dto/daily-plan.dto';
+import {
+  SmartRescheduleDetectDto,
+  SmartRescheduleActionDto,
+  AskAiRescheduleDto,
+} from './dto/smart-reschedule.dto';
 import { Public } from '../auth/decorators/public.decorator';
 import { UserService } from '../users/user.service';
 
@@ -151,6 +156,89 @@ export class AiController {
   async applyDailyPlan(@Req() req: Request, @Body() dto: ApplyDailyPlanDto) {
     const userId = await this.resolveUserId(req);
     return await this.aiPlannerService.applyDailyPlan(userId, dto);
+  }
+
+  /**
+   * POST /api/ai/smart-reschedule/detect or POST /api/v1/ai/smart-reschedule/detect
+   *
+   * STEP 14: Smart Rescheduling.
+   * Detects missed tasks and provides AI-recommended rescheduling proposals.
+   * AI considers:
+   * - Available slots
+   * - Deadline
+   * - Priority
+   * - Existing calendar events
+   * - Task duration
+   *
+   * Safety constraint:
+   * Never automatically change important deadlines.
+   * Require confirmation for major schedule changes.
+   */
+  @Post('smart-reschedule/detect')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async detectSmartReschedulePost(@Req() req: Request, @Body() dto: SmartRescheduleDetectDto) {
+    const userId = await this.resolveUserId(req);
+    return await this.aiPlannerService.detectSmartReschedule(userId, dto || {});
+  }
+
+  @Post('smart-reschedule')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async detectSmartRescheduleAlias(@Req() req: Request, @Body() dto: SmartRescheduleDetectDto) {
+    const userId = await this.resolveUserId(req);
+    return await this.aiPlannerService.detectSmartReschedule(userId, dto || {});
+  }
+
+  @Get('smart-reschedule/detect')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async detectSmartRescheduleGet(@Req() req: Request, @Query() query: any) {
+    const userId = await this.resolveUserId(req);
+    const dto: SmartRescheduleDetectDto = {
+      currentTime: query?.currentTime,
+      timezone: query?.timezone,
+      specificTaskId: query?.taskId,
+    };
+    return await this.aiPlannerService.detectSmartReschedule(userId, dto);
+  }
+
+  /**
+   * POST /api/ai/smart-reschedule/execute or POST /api/v1/ai/smart-reschedule/execute
+   *
+   * Executes one of the 4 Smart Rescheduling actions:
+   * - RESCHEDULE (Moves task to free slot, preserving deadline, requires confirmation)
+   * - SKIP_TODAY (Postpones task for today without altering deadline)
+   * - KEEP_ORIGINAL (Keeps original schedule intact)
+   * - ASK_AI (Consults AI for custom schedule breakdown)
+   */
+  @Post('smart-reschedule/execute')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async executeSmartRescheduleAction(@Req() req: Request, @Body() dto: SmartRescheduleActionDto) {
+    const userId = await this.resolveUserId(req);
+    return await this.aiPlannerService.executeRescheduleAction(userId, dto);
+  }
+
+  @Post('smart-reschedule/action')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async executeSmartRescheduleActionAlias(@Req() req: Request, @Body() dto: SmartRescheduleActionDto) {
+    const userId = await this.resolveUserId(req);
+    return await this.aiPlannerService.executeRescheduleAction(userId, dto);
+  }
+
+  /**
+   * POST /api/ai/smart-reschedule/ask-ai or POST /api/v1/ai/smart-reschedule/ask-ai
+   *
+   * Interactive AI assistance for rescheduling queries and custom slot requests.
+   */
+  @Post('smart-reschedule/ask-ai')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async askAiReschedule(@Req() req: Request, @Body() dto: AskAiRescheduleDto) {
+    const userId = await this.resolveUserId(req);
+    return await this.aiPlannerService.askAiReschedule(userId, dto);
   }
 
   /**

@@ -118,3 +118,67 @@ class DailyPlanResponse(BaseModel):
     deadlinesPreserved: bool = Field(True, description="Guarantee that no deadlines were modified")
     providerUsed: str = Field("lifepilot_daily_optimizer", description="Provider or engine used")
 
+
+# =============================================================================
+# STEP 14: SMART RESCHEDULING SCHEMAS
+# =============================================================================
+
+class AvailableSlotItem(BaseModel):
+    startTime: str = Field(..., description="Start time (HH:MM 24-hr)")
+    endTime: str = Field(..., description="End time (HH:MM 24-hr)")
+    formattedSlot: str = Field(..., description="Formatted time window, e.g. '9:00–10:00 PM'")
+    durationMinutes: int = Field(..., description="Slot duration in minutes")
+    isRecommended: bool = Field(False, description="Whether this slot is the top recommended")
+    reason: str = Field(..., description="Why this slot is available or recommended")
+
+
+class SmartRescheduleProposal(BaseModel):
+    taskId: str = Field(..., description="Task ID")
+    taskTitle: str = Field(..., description="Task title")
+    originalTimeFormatted: str = Field(..., description="Original scheduled time, e.g. '7:00 PM'")
+    missedMessage: str = Field(..., description="E.g. 'You missed Java DSA practice.'")
+    recommendedSlot: AvailableSlotItem = Field(..., description="Optimal free slot")
+    alternativeSlots: List[AvailableSlotItem] = Field(default_factory=list, description="Alternative available slots")
+    proposalPrompt: str = Field(..., description="Full text prompt for the user card")
+    deadline: Optional[str] = Field(None, description="Task deadline (preserved strictly without automatic modification)")
+    deadlinePreserved: bool = Field(True, description="Guarantee that important deadline was preserved")
+    isMajorChange: bool = Field(False, description="Flag indicating if change requires user confirmation")
+    requiresConfirmation: bool = Field(True, description="Always requires explicit confirmation")
+    priority: str = Field("HIGH", description="Task priority")
+    taskDurationMinutes: int = Field(60, description="Task duration in minutes")
+    reason: str = Field(..., description="AI explanation considering slots, deadline, priority, calendar, duration")
+
+
+class SmartRescheduleRequest(BaseModel):
+    currentUserTime: Optional[str] = Field(None, description="Current user timestamp (ISO 8601)")
+    timezone: Optional[str] = Field("UTC", description="User's local timezone")
+    tasks: List[Dict[str, Any]] = Field(default_factory=list, description="All tasks or candidate tasks")
+    calendarEvents: List[Dict[str, Any]] = Field(default_factory=list, description="Existing calendar events")
+    specificTaskId: Optional[str] = Field(None, description="Optional single task to reschedule")
+
+
+class SmartRescheduleResponse(BaseModel):
+    success: bool = Field(True, description="Whether detection and proposal generation succeeded")
+    missedTasksCount: int = Field(..., description="Number of missed tasks detected")
+    proposals: List[SmartRescheduleProposal] = Field(default_factory=list, description="Proposals for missed tasks")
+    providerUsed: str = Field("lifepilot_smart_rescheduler", description="Provider used")
+
+
+class AskAiRescheduleRequest(BaseModel):
+    task: Dict[str, Any] = Field(..., description="Task details")
+    proposal: Optional[Dict[str, Any]] = Field(None, description="Existing reschedule proposal")
+    userQuestion: Optional[str] = Field(None, description="Specific user question or request")
+    calendarEvents: List[Dict[str, Any]] = Field(default_factory=list, description="Existing calendar events")
+    availableSlots: List[Dict[str, Any]] = Field(default_factory=list, description="Available slots")
+    currentUserTime: Optional[str] = Field(None, description="Current ISO timestamp")
+    timezone: Optional[str] = Field("UTC", description="User's timezone")
+
+
+class AskAiRescheduleResponse(BaseModel):
+    success: bool = Field(True, description="Whether AI advice was generated")
+    answer: str = Field(..., description="AI guidance response")
+    recommendedAction: str = Field(..., description="RESCHEDULE, SKIP_TODAY, KEEP_ORIGINAL, or CUSTOM")
+    alternativeSuggestions: List[str] = Field(default_factory=list, description="List of smart suggestions")
+    adjustedSlot: Optional[Dict[str, Any]] = Field(None, description="Optional newly tailored slot")
+    providerUsed: str = Field("lifepilot_reschedule_copilot", description="Provider used")
+

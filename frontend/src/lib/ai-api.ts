@@ -168,6 +168,63 @@ export const aiApi = {
     const response = await api.post('/ai/daily-plan/apply', payload);
     return response.data;
   },
+
+  /**
+   * STEP 14: Smart Rescheduling
+   * Detects missed tasks and generates smart AI rescheduling proposals.
+   * AI considers:
+   * - Available slots
+   * - Deadline
+   * - Priority
+   * - Existing calendar events
+   * - Task duration
+   */
+  async detectSmartReschedule(
+    options?: SmartRescheduleDetectOptions,
+  ): Promise<SmartRescheduleDetectResponse> {
+    const tz = options?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const nowIso = options?.currentTime || new Date().toISOString();
+
+    const response = await api.post('/ai/smart-reschedule/detect', {
+      currentTime: nowIso,
+      timezone: tz,
+      tasks: options?.tasks,
+      calendarEvents: options?.calendarEvents,
+      specificTaskId: options?.specificTaskId,
+    });
+
+    return response.data;
+  },
+
+  /**
+   * Executes a user decision for smart rescheduling.
+   * Actions: [Reschedule], [Skip Today], [Keep Original], [Ask AI]
+   * Safety constraint:
+   * - Never automatically change important deadlines
+   * - Require confirmation for major schedule changes
+   */
+  async executeRescheduleAction(
+    payload: SmartRescheduleActionPayload,
+  ): Promise<SmartRescheduleActionResult> {
+    const response = await api.post('/ai/smart-reschedule/execute', payload);
+    return response.data;
+  },
+
+  /**
+   * Interactive Ask AI consultation for custom rescheduling options.
+   */
+  async askAiReschedule(payload: AskAiReschedulePayload): Promise<any> {
+    const tz = payload.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const nowIso = payload.currentTime || new Date().toISOString();
+
+    const response = await api.post('/ai/smart-reschedule/ask-ai', {
+      ...payload,
+      timezone: tz,
+      currentTime: nowIso,
+    });
+
+    return response.data;
+  },
 };
 
 // =============================================================================
@@ -235,5 +292,78 @@ export interface ApplyDailyPlanPayload {
   targetDate: string;
   slots: DailyPlanSlot[];
   changes?: TaskChangeItem[];
+}
+
+// =============================================================================
+// STEP 14: SMART RESCHEDULING TYPES
+// =============================================================================
+
+export interface AvailableSlotItem {
+  startTime: string;
+  endTime: string;
+  formattedSlot: string;
+  durationMinutes: number;
+  isRecommended?: boolean;
+  reason?: string;
+}
+
+export interface SmartRescheduleProposal {
+  taskId: string;
+  taskTitle: string;
+  originalTimeFormatted: string;
+  missedMessage: string;
+  recommendedSlot: AvailableSlotItem;
+  alternativeSlots: AvailableSlotItem[];
+  proposalPrompt: string;
+  deadline?: string | null;
+  deadlinePreserved: boolean;
+  isMajorChange: boolean;
+  requiresConfirmation: boolean;
+  priority: string;
+  taskDurationMinutes: number;
+  reason: string;
+}
+
+export interface SmartRescheduleDetectResponse {
+  success: boolean;
+  missedTasksCount: number;
+  proposals: SmartRescheduleProposal[];
+  providerUsed: string;
+}
+
+export interface SmartRescheduleDetectOptions {
+  currentTime?: string;
+  timezone?: string;
+  tasks?: any[];
+  calendarEvents?: any[];
+  specificTaskId?: string;
+}
+
+export interface SmartRescheduleActionPayload {
+  taskId: string;
+  action: 'RESCHEDULE' | 'SKIP_TODAY' | 'KEEP_ORIGINAL' | 'ASK_AI';
+  newStartTime?: string;
+  newEndTime?: string;
+  newDate?: string;
+  confirmed?: boolean;
+  userQuestion?: string;
+}
+
+export interface SmartRescheduleActionResult {
+  success: boolean;
+  action: string;
+  taskId: string;
+  message: string;
+  deadlinePreserved: boolean;
+  task?: any;
+  aiResponse?: any;
+}
+
+export interface AskAiReschedulePayload {
+  taskId: string;
+  question?: string;
+  currentTime?: string;
+  timezone?: string;
+  proposal?: any;
 }
 

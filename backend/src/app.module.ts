@@ -9,6 +9,8 @@ import { TasksModule } from './tasks/tasks.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { HabitsModule } from './habits/habits.module';
+import { GoalsModule } from './goals/goals.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { NotificationsModule } from './notifications/notifications.module';
     CalendarModule,
     AiModule,
     NotificationsModule,
+    HabitsModule,
+    GoalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

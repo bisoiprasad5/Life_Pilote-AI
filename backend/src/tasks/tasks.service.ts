@@ -144,6 +144,7 @@ export class TasksService {
       tags: Array.isArray(raw.tags) ? raw.tags : [],
       subtasks,
       completedAt: raw.completedAt ? new Date(raw.completedAt).toISOString() : null,
+      goalMilestoneId: raw.goalMilestoneId || null,
       createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString(),
       updatedAt: raw.updatedAt ? new Date(raw.updatedAt).toISOString() : new Date().toISOString(),
     };
@@ -191,6 +192,7 @@ export class TasksService {
             recurrenceInterval: recurInterval,
             recurrenceRule: recurRule,
             reminderTime: reminderDate,
+            goalMilestoneId: dto.goalMilestoneId || null,
             subTasks: dto.subtasks && dto.subtasks.length > 0 ? {
               create: dto.subtasks.map((s, idx) => ({
                 title: s.title,
@@ -243,6 +245,7 @@ export class TasksService {
       status: ((dto.status as any) === 'PENDING' ? 'TODO' : (dto.status || 'TODO')) as TaskEntity['status'],
       estimatedDuration: dto.estimatedDuration ?? dto.estimatedMinutes ?? null,
       estimatedMinutes: dto.estimatedDuration ?? dto.estimatedMinutes ?? null,
+      goalMilestoneId: dto.goalMilestoneId || null,
       actualMinutes: null,
       isAllDay: false,
       isRecurring: isRecur,

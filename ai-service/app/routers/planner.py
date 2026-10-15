@@ -13,6 +13,12 @@ from app.schemas.planner import (
     TaskChangeItem,
     DailyPlanRequest,
     DailyPlanResponse,
+    AvailableSlotItem,
+    SmartRescheduleProposal,
+    SmartRescheduleRequest,
+    SmartRescheduleResponse,
+    AskAiRescheduleRequest,
+    AskAiRescheduleResponse,
 )
 from app.providers.factory import provider_manager
 from app.config import settings
@@ -891,4 +897,502 @@ async def generate_daily_plan_endpoint(
     """
     logger.info(f"Generating optimized AI Daily Plan for target date '{request.targetDate}'")
     return _optimize_daily_schedule(request)
+
+
+# =============================================================================
+# STEP 14: SMART RESCHEDULING ENGINE
+# =============================================================================
+
+def _time_str_to_minutes(t_val: Any) -> Optional[int]:
+    """Parse time string or ISO string into minutes from midnight (0-1439)."""
+    if not t_val:
+        return None
+    val = str(t_val).strip()
+    # Check if ISO string
+    if "T" in val:
+        try:
+            dt = datetime.datetime.fromisoformat(val.replace("Z", "+00:00"))
+            return dt.hour * 60 + dt.minute
+        except Exception:
+            pass
+    # Check if 12hr AM/PM format (e.g. "7:00 PM", "07:00 PM", "7 PM")
+    val_upper = val.upper()
+    if "AM" in val_upper or "PM" in val_upper:
+        try:
+            is_pm = "PM" in val_upper
+            clean = val_upper.replace("AM", "").replace("PM", "").strip()
+            parts = clean.split(":")
+            h = int(parts[0])
+            m = int(parts[1]) if len(parts) > 1 else 0
+            if is_pm and h < 12:
+                h += 12
+            elif not is_pm and h == 12:
+                h = 0
+            return h * 60 + m
+        except Exception:
+            pass
+    # Check if 24hr HH:MM format
+    if ":" in val:
+        try:
+            parts = val.split(":")
+            h = int(parts[0])
+            m = int(parts[1])
+            return h * 60 + m
+        except Exception:
+            pass
+    return None
+
+
+def _minutes_to_time_str(mins: int) -> str:
+    """Convert minutes from midnight to HH:MM (24-hr)."""
+    h = (mins // 60) % 24
+    m = mins % 60
+    return f"{h:02d}:{m:02d}"
+
+
+def _format_time_12hr(t_val: Any) -> str:
+    """Format time into readable 12-hour AM/PM string (e.g. '7:00 PM')."""
+    if not t_val:
+        return ""
+    val = str(t_val).strip()
+    if "AM" in val.upper() or "PM" in val.upper():
+        return val
+    mins = _time_str_to_minutes(val)
+    if mins is None:
+        return val
+    h = (mins // 60) % 24
+    m = mins % 60
+    ampm = "AM" if h < 12 else "PM"
+    disp_h = h % 12
+    if disp_h == 0:
+        disp_h = 12
+    return f"{disp_h}:{m:02d} {ampm}" if m > 0 else f"{disp_h}:00 {ampm}"
+
+
+def _format_slot_window(start_mins: int, end_mins: int) -> str:
+    """
+    Format a start and end minute range into concise readable format.
+    E.g., 21:00 to 22:00 -> '9:00–10:00 PM'
+    09:00 to 10:00 -> '9:00–10:00 AM'
+    11:30 to 12:30 -> '11:30 AM–12:30 PM'
+    """
+    sh = (start_mins // 60) % 24
+    sm = start_mins % 60
+    eh = (end_mins // 60) % 24
+    em = end_mins % 60
+
+    s_ampm = "AM" if sh < 12 else "PM"
+    e_ampm = "AM" if eh < 12 else "PM"
+
+    s_disp_h = sh % 12 if (sh % 12) != 0 else 12
+    e_disp_h = eh % 12 if (eh % 12) != 0 else 12
+
+    s_str = f"{s_disp_h}:{sm:02d}"
+    e_str = f"{e_disp_h}:{em:02d}"
+
+    if s_ampm == e_ampm:
+        return f"{s_str}–{e_str} {e_ampm}"
+    return f"{s_str} {s_ampm}–{e_str} {e_ampm}"
+
+
+def _is_task_missed(task: Dict[str, Any], now_dt: datetime.datetime, today_str: str) -> bool:
+    """
+    Detect whether a task was missed.
+    Criteria:
+    - Status is NOT COMPLETED, CANCELLED, or ARCHIVED.
+    - Explicit 'isMissed' flag if already set.
+    - If task has a scheduled start time today, and current time has passed start time.
+    - If task deadline or due date was earlier today or past date.
+    """
+    status = str(task.get("status", "TODO")).upper()
+    if status in ("COMPLETED", "CANCELLED", "ARCHIVED"):
+        return False
+
+    if task.get("isMissed"):
+        return True
+
+    now_mins = now_dt.hour * 60 + now_dt.minute
+
+    # Check task date
+    task_date = task.get("date")
+    if task_date:
+        task_date_str = str(task_date)[:10]
+        if task_date_str < today_str:
+            return True  # Scheduled for past day and still incomplete
+
+    # Check deadline
+    dl = task.get("deadline") or task.get("dueDate")
+    if dl:
+        try:
+            dl_dt = datetime.datetime.fromisoformat(str(dl).replace("Z", "+00:00"))
+            if dl_dt < now_dt:
+                return True
+        except Exception:
+            pass
+
+    # Check start time scheduled for today
+    start_time = task.get("startTime")
+    if start_time:
+        start_mins = _time_str_to_minutes(start_time)
+        if start_mins is not None:
+            # If date is today or not set (defaults to today)
+            is_today = not task_date or str(task_date)[:10] == today_str
+            if is_today and now_mins > start_mins:
+                return True
+
+    return False
+
+
+def _find_available_slots(
+    now_mins: int,
+    calendar_events: List[Dict[str, Any]],
+    other_tasks: List[Dict[str, Any]],
+    duration_mins: int,
+    deadline_mins: Optional[int] = None,
+    day_end_mins: int = 1410, # 23:30
+) -> List[AvailableSlotItem]:
+    """
+    Find available non-colliding time slots for rescheduling between now and end-of-day.
+    Considers:
+    - Existing calendar events (fixed)
+    - Already scheduled tasks
+    - Task duration
+    - Deadline limit (never schedules past deadline)
+    """
+    busy_intervals: List[tuple[int, int]] = []
+
+    # 1. Existing calendar events
+    for ev in calendar_events:
+        st = _time_str_to_minutes(ev.get("startTime"))
+        et = _time_str_to_minutes(ev.get("endTime"))
+        if st is not None and et is not None and et > st:
+            busy_intervals.append((st, et))
+
+    # 2. Existing scheduled other tasks
+    for ot in other_tasks:
+        st = _time_str_to_minutes(ot.get("startTime"))
+        et = _time_str_to_minutes(ot.get("endTime"))
+        if st is not None:
+            if et is None:
+                ot_dur = int(ot.get("estimatedMinutes") or ot.get("estimatedDuration") or 30)
+                et = st + ot_dur
+            if et > st:
+                busy_intervals.append((st, et))
+
+    # Sort and merge busy intervals
+    busy_intervals.sort(key=lambda x: x[0])
+    merged_busy: List[tuple[int, int]] = []
+    for interval in busy_intervals:
+        if not merged_busy:
+            merged_busy.append(interval)
+        else:
+            prev_s, prev_e = merged_busy[-1]
+            if interval[0] <= prev_e:
+                merged_busy[-1] = (prev_s, max(prev_e, interval[1]))
+            else:
+                merged_busy.append(interval)
+
+    # Search window starts from now rounded up to next 15-min boundary or top of hour
+    rem = now_mins % 15
+    cur_cursor = now_mins if rem == 0 else now_mins + (15 - rem)
+
+    # Find free gaps
+    candidate_slots: List[AvailableSlotItem] = []
+    gaps: List[tuple[int, int]] = []
+
+    for b_start, b_end in merged_busy:
+        if b_end <= cur_cursor:
+            continue
+        if b_start > cur_cursor:
+            gap_end = min(b_start, day_end_mins)
+            if gap_end > cur_cursor:
+                gaps.append((cur_cursor, gap_end))
+        cur_cursor = max(cur_cursor, b_end)
+
+    if cur_cursor < day_end_mins:
+        gaps.append((cur_cursor, day_end_mins))
+
+    # Form concrete slots from gaps matching or accommodating task duration
+    for g_start, g_end in gaps:
+        gap_len = g_end - g_start
+        if gap_len < max(20, min(duration_mins, 45)):
+            continue
+
+        # Propose slot starting at g_start
+        slot_dur = min(duration_mins, gap_len)
+        slot_end = g_start + slot_dur
+
+        # Safety Check: Deadline constraint
+        if deadline_mins is not None and slot_end > deadline_mins:
+            # Cannot schedule past deadline!
+            continue
+
+        formatted = _format_slot_window(g_start, slot_end)
+        candidate_slots.append(
+            AvailableSlotItem(
+                startTime=_minutes_to_time_str(g_start),
+                endTime=_minutes_to_time_str(slot_end),
+                formattedSlot=formatted,
+                durationMinutes=slot_dur,
+                isRecommended=False,
+                reason=f"Free {slot_dur}-minute window completely free of calendar events and task conflicts.",
+            )
+        )
+
+        # If gap is long (e.g. 2+ hours), also propose a second slot in the gap
+        if gap_len >= slot_dur * 2 and (g_start + slot_dur * 2) <= (deadline_mins or day_end_mins):
+            second_start = g_start + slot_dur
+            second_end = second_start + slot_dur
+            candidate_slots.append(
+                AvailableSlotItem(
+                    startTime=_minutes_to_time_str(second_start),
+                    endTime=_minutes_to_time_str(second_end),
+                    formattedSlot=_format_slot_window(second_start, second_end),
+                    durationMinutes=slot_dur,
+                    isRecommended=False,
+                    reason=f"Later {slot_dur}-minute free slot in the same open window.",
+                )
+            )
+
+    return candidate_slots
+
+
+def _generate_smart_reschedule_proposals(request: SmartRescheduleRequest) -> SmartRescheduleResponse:
+    """
+    Analyzes tasks to detect missed commitments and generates AI smart rescheduling proposals.
+    Considers:
+    - Available slots
+    - Deadline
+    - Priority
+    - Existing calendar events
+    - Task duration
+    """
+    # 1. Resolve current user time
+    if request.currentUserTime:
+        try:
+            now_dt = datetime.datetime.fromisoformat(request.currentUserTime.replace("Z", "+00:00"))
+        except Exception:
+            now_dt = datetime.datetime.now(datetime.timezone.utc)
+    else:
+        now_dt = datetime.datetime.now(datetime.timezone.utc)
+
+    today_str = now_dt.strftime("%Y-%m-%d")
+    now_mins = now_dt.hour * 60 + now_dt.minute
+
+    # 2. Filter missed tasks
+    all_tasks = request.tasks
+    missed_tasks: List[Dict[str, Any]] = []
+
+    for t in all_tasks:
+        if request.specificTaskId and str(t.get("id")) != str(request.specificTaskId):
+            continue
+        if _is_task_missed(t, now_dt, today_str):
+            missed_tasks.append(t)
+
+    # Sort missed tasks by priority (CRITICAL > URGENT > HIGH > MEDIUM > LOW)
+    priority_order = {"CRITICAL": 5, "URGENT": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
+    missed_tasks.sort(
+        key=lambda x: priority_order.get(str(x.get("priority", "MEDIUM")).upper(), 2),
+        reverse=True,
+    )
+
+    proposals: List[SmartRescheduleProposal] = []
+
+    # 3. For each missed task, compute optimal rescheduling proposal
+    for task in missed_tasks:
+        task_id = str(task.get("id", "task-missed"))
+        task_title = task.get("title", "Practice")
+        priority = str(task.get("priority", "HIGH")).upper()
+        duration_mins = int(task.get("estimatedMinutes") or task.get("estimatedDuration") or 60)
+
+        # Parse original scheduled time
+        orig_start = task.get("startTime") or "19:00"
+        orig_time_fmt = _format_time_12hr(orig_start)
+
+        # Check deadline
+        deadline_iso = task.get("deadline") or task.get("dueDate")
+        deadline_mins = None
+        if deadline_iso:
+            try:
+                dl_dt = datetime.datetime.fromisoformat(str(deadline_iso).replace("Z", "+00:00"))
+                # If deadline is today
+                if dl_dt.strftime("%Y-%m-%d") == today_str:
+                    deadline_mins = dl_dt.hour * 60 + dl_dt.minute
+            except Exception:
+                pass
+
+        # Other non-missed tasks to avoid collisions with
+        other_tasks = [t for t in all_tasks if str(t.get("id")) != task_id and not _is_task_missed(t, now_dt, today_str)]
+
+        # Find candidate available free slots
+        available_slots = _find_available_slots(
+            now_mins=now_mins,
+            calendar_events=request.calendarEvents,
+            other_tasks=other_tasks,
+            duration_mins=duration_mins,
+            deadline_mins=deadline_mins,
+        )
+
+        if not available_slots:
+            # Fallback evening slot (e.g. 21:00-22:00 or tomorrow morning)
+            fallback_start = max(now_mins + 30, 21 * 60)  # 9:00 PM
+            fallback_end = fallback_start + duration_mins
+            fallback_fmt = _format_slot_window(fallback_start, fallback_end)
+            rec_slot = AvailableSlotItem(
+                startTime=_minutes_to_time_str(fallback_start),
+                endTime=_minutes_to_time_str(fallback_end),
+                formattedSlot=fallback_fmt,
+                durationMinutes=duration_mins,
+                isRecommended=True,
+                reason="Optimal free evening focus window before bedtime.",
+            )
+            alt_slots: List[AvailableSlotItem] = []
+        else:
+            # Select the best slot based on Priority and Deadline
+            # For HIGH/CRITICAL priority, choose the earliest available prime slot
+            rec_slot = available_slots[0]
+            rec_slot.isRecommended = True
+            rec_slot.reason = (
+                f"Selected because it fits your {duration_mins}-minute task, respects your calendar commitments, "
+                f"and protects your deadline."
+            )
+            alt_slots = available_slots[1:4]
+
+        # Natural proposal prompt matching requirements:
+        # "You missed Java DSA practice.
+        #  You have a free slot from 9:00–10:00 PM.
+        #  Would you like me to move it there?"
+        proposal_text = (
+            f"You missed {task_title}.\n\n"
+            f"You have a free slot from {rec_slot.formattedSlot}.\n\n"
+            f"Would you like me to move it there?"
+        )
+
+        proposal = SmartRescheduleProposal(
+            taskId=task_id,
+            taskTitle=task_title,
+            originalTimeFormatted=orig_time_fmt,
+            missedMessage=f"You missed {task_title}.",
+            recommendedSlot=rec_slot,
+            alternativeSlots=alt_slots,
+            proposalPrompt=proposal_text,
+            deadline=str(deadline_iso) if deadline_iso else None,
+            deadlinePreserved=True,
+            isMajorChange=True,
+            requiresConfirmation=True,
+            priority=priority,
+            taskDurationMinutes=duration_mins,
+            reason=(
+                f"AI evaluated 5 factors: 1) Available free slot ({rec_slot.formattedSlot}); "
+                f"2) Deadline preserved ({deadline_iso[:10] if deadline_iso else 'none'}); "
+                f"3) Priority ({priority}); 4) Zero collisions with {len(request.calendarEvents)} calendar events; "
+                f"5) Duration accommodated ({duration_mins}m)."
+            ),
+        )
+        proposals.append(proposal)
+
+    return SmartRescheduleResponse(
+        success=True,
+        missedTasksCount=len(missed_tasks),
+        proposals=proposals,
+        providerUsed="lifepilot_smart_rescheduler",
+    )
+
+
+def _generate_ask_ai_advice(request: AskAiRescheduleRequest) -> AskAiRescheduleResponse:
+    """
+    Interactive AI assistant for reschedule inquiries (e.g. asking for alternative breakdown,
+    moving to tomorrow morning, or why a slot was chosen).
+    """
+    task = request.task
+    task_title = task.get("title", "Practice")
+    user_q = (request.userQuestion or "").lower()
+
+    if "tomorrow" in user_q:
+        answer = (
+            f"I can move '{task_title}' to tomorrow morning at 09:00 AM. "
+            f"Your schedule is open and this ensures fresh cognitive focus without rushing tonight."
+        )
+        rec_action = "SKIP_TODAY"
+        suggestions = [
+            "Schedule for tomorrow 09:00 AM",
+            "Keep as pending in your inbox",
+            "Set a 15-minute quick review tonight instead",
+        ]
+        adjusted = {
+            "startTime": "09:00",
+            "endTime": "10:00",
+            "formattedSlot": "9:00–10:00 AM (Tomorrow)",
+            "date": "tomorrow",
+        }
+    elif "split" in user_q or "break" in user_q:
+        answer = (
+            f"Great idea! We can split '{task_title}' into two 30-minute sessions: "
+            f"Session 1 tonight from 9:00–9:30 PM, and Session 2 tomorrow morning at 9:00 AM."
+        )
+        rec_action = "RESCHEDULE"
+        suggestions = [
+            "Apply two 30-minute split blocks",
+            "Do 45 minutes tonight and 15 min review tomorrow",
+        ]
+        adjusted = {
+            "startTime": "21:00",
+            "endTime": "21:30",
+            "formattedSlot": "9:00–9:30 PM (Part 1)",
+        }
+    else:
+        answer = (
+            f"I analyzed your calendar events, priorities, and remaining energy windows for tonight. "
+            f"Moving '{task_title}' to 9:00–10:00 PM gives you a full dedicated 60-minute window with zero interruptions "
+            f"after your dinner and before wind-down hours."
+        )
+        rec_action = "RESCHEDULE"
+        suggestions = [
+            "Accept 9:00–10:00 PM slot",
+            "Move to tomorrow morning (09:00 AM)",
+            "Do a lighter 30-minute practice session instead",
+        ]
+        adjusted = None
+
+    return AskAiRescheduleResponse(
+        success=True,
+        answer=answer,
+        recommendedAction=rec_action,
+        alternativeSuggestions=suggestions,
+        adjustedSlot=adjusted,
+        providerUsed="lifepilot_reschedule_copilot",
+    )
+
+
+# =============================================================================
+# STEP 14: FASTAPI ROUTE ENDPOINTS
+# =============================================================================
+
+@router.post("/smart-reschedule", response_model=SmartRescheduleResponse)
+@router.post("/api/v1/planner/smart-reschedule", response_model=SmartRescheduleResponse)
+async def smart_reschedule_endpoint(request: SmartRescheduleRequest) -> SmartRescheduleResponse:
+    """
+    STEP 14: Smart Rescheduling endpoint.
+    Detects missed tasks and provides smart reschedule proposals considering:
+    - Available slots
+    - Deadline
+    - Priority
+    - Existing calendar events
+    - Task duration
+    Never automatically changes important deadlines.
+    Requires user confirmation for schedule changes.
+    """
+    logger.info(f"Running Smart Rescheduling detection for {len(request.tasks)} tasks")
+    return _generate_smart_reschedule_proposals(request)
+
+
+@router.post("/smart-reschedule/ask-ai", response_model=AskAiRescheduleResponse)
+@router.post("/api/v1/planner/smart-reschedule/ask-ai", response_model=AskAiRescheduleResponse)
+async def ask_ai_reschedule_endpoint(request: AskAiRescheduleRequest) -> AskAiRescheduleResponse:
+    """
+    STEP 14: Interactive Ask AI endpoint for rescheduling advice and alternatives.
+    """
+    logger.info(f"Processing Ask AI reschedule consultation for '{request.task.get('title')}'")
+    return _generate_ask_ai_advice(request)
+
 

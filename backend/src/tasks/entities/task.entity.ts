@@ -43,6 +43,7 @@ export interface TaskEntity {
   tags: string[];
   subtasks: SubTaskEntity[];
   completedAt?: string | null;
+  goalMilestoneId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
