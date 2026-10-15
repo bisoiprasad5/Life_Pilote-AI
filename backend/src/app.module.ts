@@ -11,6 +11,8 @@ import { AiModule } from './ai/ai.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { HabitsModule } from './habits/habits.module';
 import { GoalsModule } from './goals/goals.module';
+import { StudyModule } from './study/study.module';
+import { DietModule } from './diet/diet.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { GoalsModule } from './goals/goals.module';
     NotificationsModule,
     HabitsModule,
     GoalsModule,
+    StudyModule,
+    DietModule,
   ],
   controllers: [AppController],
   providers: [AppService],
