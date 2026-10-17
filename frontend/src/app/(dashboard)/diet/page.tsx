@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Utensils,
   Flame,
@@ -21,6 +22,8 @@ import {
   Sliders,
   DollarSign,
   HeartPulse,
+  ShoppingCart,
+  Droplets,
 } from 'lucide-react';
 import {
   dietApi,
@@ -179,6 +182,31 @@ export default function DietPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* 1. TOP SUB-NAVIGATION TABS (Diet, Grocery, Water) */}
+      <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
+        <Link
+          href="/diet"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-sm"
+        >
+          <Utensils className="w-4 h-4" />
+          Meal Plans
+        </Link>
+        <Link
+          href="/grocery"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-all"
+        >
+          <ShoppingCart className="w-4 h-4 text-emerald-500" />
+          Grocery List
+        </Link>
+        <Link
+          href="/water"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-all"
+        >
+          <Droplets className="w-4 h-4 text-blue-500" />
+          Water Tracking
+        </Link>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

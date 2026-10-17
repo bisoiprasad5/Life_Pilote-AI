@@ -30,15 +30,21 @@ import {
   Zap,
   Loader2,
   ShieldCheck,
+  ShoppingCart,
+  Droplets,
+  Timer,
 } from 'lucide-react';
 
 const SIDEBAR_NAV = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Tasks', href: '/tasks', icon: CheckSquare, badge: 'Smart' },
+  { name: 'Focus', href: '/focus', icon: Timer, badge: '25m' },
   { name: 'Calendar', href: '/calendar', icon: Calendar },
   { name: 'AI Assistant', href: '/ai-assistant', icon: Bot, highlight: true },
   { name: 'Study', href: '/study', icon: BookOpen },
   { name: 'Diet', href: '/diet', icon: Utensils },
+  { name: 'Grocery', href: '/grocery', icon: ShoppingCart },
+  { name: 'Water', href: '/water', icon: Droplets },
   { name: 'Habits', href: '/habits', icon: Flame },
   { name: 'Goals', href: '/goals', icon: Target },
   { name: 'Analytics', href: '/analytics', icon: BarChart3 },

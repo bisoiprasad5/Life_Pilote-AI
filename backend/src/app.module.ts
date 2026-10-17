@@ -13,6 +13,10 @@ import { HabitsModule } from './habits/habits.module';
 import { GoalsModule } from './goals/goals.module';
 import { StudyModule } from './study/study.module';
 import { DietModule } from './diet/diet.module';
+import { GroceryModule } from './grocery/grocery.module';
+import { WaterModule } from './water/water.module';
+import { FocusModule } from './focus/focus.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -30,6 +34,10 @@ import { DietModule } from './diet/diet.module';
     GoalsModule,
     StudyModule,
     DietModule,
+    GroceryModule,
+    WaterModule,
+    FocusModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

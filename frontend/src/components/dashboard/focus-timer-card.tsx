@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Clock, Play, Pause, RotateCcw, Flame } from 'lucide-react';
+import Link from 'next/link';
+import { Clock, Play, Pause, RotateCcw, Flame, Maximize2 } from 'lucide-react';
 import { dashboardApi } from '@/lib/dashboard-api';
+import { focusApi } from '@/lib/focus-api';
 
 export function FocusTimerCard({ defaultLengthMinutes = 25 }: { defaultLengthMinutes?: number }) {
   const [todayMins, setTodayMins] = useState(75);
@@ -10,8 +12,18 @@ export function FocusTimerCard({ defaultLengthMinutes = 25 }: { defaultLengthMin
   const [isRunning, setIsRunning] = useState(false);
 
   useEffect(() => {
-    const focusState = dashboardApi.getFocusState();
-    setTodayMins(focusState.todayMinutes);
+    async function fetchLiveStats() {
+      try {
+        const stats = await focusApi.getTodayStats();
+        if (stats && stats.todayMinutes !== undefined) {
+          setTodayMins(stats.todayMinutes);
+          return;
+        }
+      } catch {}
+      const focusState = dashboardApi.getFocusState();
+      setTodayMins(focusState.todayMinutes);
+    }
+    fetchLiveStats();
   }, []);
 
   useEffect(() => {
@@ -24,6 +36,10 @@ export function FocusTimerCard({ defaultLengthMinutes = 25 }: { defaultLengthMin
             // Finished 1 session
             const updated = dashboardApi.addFocusMinutes(defaultLengthMinutes);
             setTodayMins(updated.todayMinutes);
+            focusApi.recordSession({
+              durationMinutes: defaultLengthMinutes,
+              focusType: 'POMODORO',
+            }).catch(() => {});
             return defaultLengthMinutes * 60;
           }
           return prev - 1;
@@ -62,9 +78,18 @@ export function FocusTimerCard({ defaultLengthMinutes = 25 }: { defaultLengthMin
           </div>
         </div>
 
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-mono font-bold">
-          <Flame className="w-3 h-3" />
-          <span>{Math.floor(todayMins / 25)} Sprints</span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/focus"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 transition-all cursor-pointer"
+            title="Open Focus Studio"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </Link>
+          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-mono font-bold">
+            <Flame className="w-3 h-3" />
+            <span>{Math.floor(todayMins / 25)} Sprints</span>
+          </div>
         </div>
       </div>
 

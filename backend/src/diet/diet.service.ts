@@ -20,7 +20,7 @@ import {
 export const MANDATORY_WELLNESS_DISCLAIMER =
   'This is general wellness guidance and is not a substitute for advice from a qualified healthcare professional.';
 
-interface RecipeTemplate {
+export interface RecipeTemplate {
   name: string;
   category: MealCategory;
   dietTypes: DietType[];
@@ -42,6 +42,16 @@ export class DietService {
   // In-memory resilient storage for offline resilience
   private memoryMealPlans = new Map<string, DietMealPlanEntity>();
   private memoryMeals = new Map<string, MealItemEntity>();
+
+  public getRecipeCatalog(): RecipeTemplate[] {
+    return this.recipeCatalog;
+  }
+
+  public getRecipeByName(name: string): RecipeTemplate | undefined {
+    return this.recipeCatalog.find(
+      (r) => r.name.toLowerCase() === name.toLowerCase(),
+    );
+  }
 
   // Curated catalog of whole-food, nutrient-dense recipe templates
   private recipeCatalog: RecipeTemplate[] = [
@@ -591,7 +601,7 @@ export class DietService {
               proteinGrams: m.proteinGrams || 25,
               carbsGrams: m.carbsGrams || 50,
               fatsGrams: m.fatsGrams || 15,
-              ingredients: [],
+              ingredients: this.getRecipeByName(m.recipeName)?.ingredients || [],
               preparationMinutes: 15,
               isCompleted: m.isCompleted,
               notes: m.notes,
@@ -655,7 +665,7 @@ export class DietService {
             proteinGrams: m.proteinGrams || 25,
             carbsGrams: m.carbsGrams || 50,
             fatsGrams: m.fatsGrams || 15,
-            ingredients: [],
+            ingredients: this.getRecipeByName(m.recipeName)?.ingredients || [],
             preparationMinutes: 15,
             isCompleted: m.isCompleted,
             notes: m.notes,
