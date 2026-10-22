@@ -29,6 +29,7 @@ import {
   ProgressAnalyticsResponse,
   AnalyticsTimeRange,
 } from '@/lib/analytics-api';
+import { briefingApi } from '@/lib/briefing-api';
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState<AnalyticsTimeRange>('week');
@@ -39,14 +40,15 @@ export default function AnalyticsPage() {
   const [data, setData] = useState<ProgressAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'weekly' | 'monthly'>('weekly');
+  const [nightAnalytics, setNightAnalytics] = useState<any>(null);
 
   const loadAnalytics = useCallback(async (range: AnalyticsTimeRange, start?: string, end?: string) => {
     setLoading(true);
     try {
       const res = await analyticsApi.getAnalytics({
         timeRange: range,
-        startDate: start || undefined,
-        endDate: end || undefined,
+        startDate: range === 'custom' ? start : undefined,
+        endDate: range === 'custom' ? end : undefined,
       });
       setData(res);
     } catch (err) {
@@ -57,7 +59,14 @@ export default function AnalyticsPage() {
   }, []);
 
   useEffect(() => {
-    loadAnalytics(timeRange, customStart, customEnd);
+    if (timeRange === 'custom') {
+      if (customStart && customEnd) {
+        loadAnalytics('custom', customStart, customEnd);
+      }
+    } else {
+      loadAnalytics(timeRange);
+    }
+    briefingApi.getNightReviewAnalytics().then((res) => setNightAnalytics(res)).catch(() => {});
   }, [timeRange, loadAnalytics]);
 
   const handleSelectRange = (range: AnalyticsTimeRange) => {
@@ -90,6 +99,17 @@ export default function AnalyticsPage() {
   const peakPeriod = data?.peakPeriod;
   const lateNight = data?.lateNightPattern;
   const categories = data?.categoryBreakdown || [];
+
+  const completionInsight = aiInsights.find((i) => i.type === 'completion');
+  const peakInsight = aiInsights.find((i) => i.type === 'peak_hour');
+  const lateNightInsight = aiInsights.find((i) => i.type === 'postpone_pattern');
+  const additionalInsights = aiInsights.filter(
+    (i) => !['completion', 'peak_hour', 'postpone_pattern'].includes(i.type),
+  );
+
+  const totalFocusStudyHours = (summary?.focusHours || 0) + (summary?.studyHours || 0);
+  const focusRatio = totalFocusStudyHours > 0 ? Math.round(((summary?.focusHours || 0) / totalFocusStudyHours) * 100) : 60;
+  const studyRatio = 100 - focusRatio;
 
   // Maximum completions in daily trend for chart scaling
   const maxDailyTasks = Math.max(
@@ -124,28 +144,60 @@ export default function AnalyticsPage() {
           </p>
         </div>
 
-        {/* Date Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
-          {(
-            [
-              { id: 'today', label: 'Today' },
-              { id: 'week', label: 'This week' },
-              { id: 'month', label: 'This month' },
-              { id: 'custom', label: 'Custom range' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              onClick={() => handleSelectRange(item.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                timeRange === item.id
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Date Filter Pills & Refresh */}
+        <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80">
+            {(
+              [
+                { id: 'today', label: 'Today' },
+                { id: 'week', label: 'This week' },
+                { id: 'month', label: 'This month' },
+                { id: 'custom', label: 'Custom range' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleSelectRange(item.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  timeRange === item.id
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-slate-700 font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => loadAnalytics(timeRange, customStart, customEnd)}
+            disabled={loading}
+            title="Refresh analytics data"
+            className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer disabled:opacity-50"
+          >
+            <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-500' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* Descriptive Analytics Philosophy Banner */}
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/5 to-purple-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+              Descriptive Analytics Engine
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-medium">Non-Judgmental</span>
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              LifePilot presents objective behavioral cadence, circadian rhythms, and focus time allocations rather than an arbitrary or punitive score.
+            </p>
+          </div>
+        </div>
+        <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
+          Range: {data?.dateRange?.formatted || 'Active Window'}
         </div>
       </div>
 
@@ -213,10 +265,10 @@ export default function AnalyticsPage() {
             </div>
             <div className="mt-3">
               <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                &ldquo;You completed {summary?.completionRate ?? 82}% of your planned tasks this week.&rdquo;
+                &ldquo;{completionInsight?.message || `You completed ${summary?.completionRate ?? 82}% of your planned tasks this week.`}&rdquo;
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                {summary?.tasksCompleted ?? 23} tasks delivered with {summary?.tasksMissed ?? 5} deferred or rescheduled for upcoming sprints.
+                {completionInsight?.actionableTip || `${summary?.tasksCompleted ?? 23} tasks delivered with ${summary?.tasksMissed ?? 5} deferred or rescheduled for upcoming sprints.`}
               </p>
             </div>
           </div>
@@ -233,10 +285,10 @@ export default function AnalyticsPage() {
             </div>
             <div className="mt-3">
               <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                &ldquo;Your most productive period was {peakPeriod?.label || '6 PM–9 PM'}.&rdquo;
+                &ldquo;{peakInsight?.message || `Your most productive period was ${peakPeriod?.label || '6 PM–9 PM'}.`}&rdquo;
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                Activity velocity peaks during this twilight window, accounting for {peakPeriod?.percentage ?? 43}% of your completed focus sprints.
+                {peakInsight?.actionableTip || (peakPeriod?.description || `Activity velocity peaks during this twilight window, accounting for ${peakPeriod?.percentage ?? 43}% of your completed focus sprints.`)}
               </p>
             </div>
           </div>
@@ -253,14 +305,48 @@ export default function AnalyticsPage() {
             </div>
             <div className="mt-3">
               <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                &ldquo;You frequently postpone tasks scheduled after 10 PM.&rdquo;
+                &ldquo;{lateNightInsight?.message || "You frequently postpone tasks scheduled after 10 PM."}&rdquo;
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                Tasks set after 22:00 have a {lateNight?.postponeRate ?? 75}% rollover rate. Reserving late hours for reflection avoids friction.
+                {lateNightInsight?.actionableTip || (lateNight?.observation || `Tasks set after 22:00 have a ${lateNight?.postponeRate ?? 75}% rollover rate. Reserving late hours for reflection avoids friction.`)}
               </p>
             </div>
           </div>
         </div>
+
+        {/* Additional Dynamic AI Insights */}
+        {additionalInsights.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {additionalInsights.map((item) => (
+              <div
+                key={item.id}
+                className="p-3.5 rounded-2xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 flex items-start gap-3"
+              >
+                <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 mt-0.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+                <div className="space-y-0.5 flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                      {item.title}
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono capitalize">
+                      {item.type}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {item.message}
+                  </p>
+                  {item.actionableTip && (
+                    <p className="text-[11px] text-slate-400 italic">
+                      Tip: {item.actionableTip}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Core Descriptive Metric KPI Cards */}
@@ -483,6 +569,70 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
+      {/* Focus & Study Allocation Balance Meter */}
+      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-500" />
+              <span>Deep Focus vs Academic Study Allocation</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Deep work state volume compared against dedicated course and exam prep time
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs font-mono">
+            <span className="flex items-center gap-1.5 text-amber-500">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Deep Focus: {summary?.focusHours || 0}h ({focusRatio}%)
+            </span>
+            <span className="flex items-center gap-1.5 text-blue-500">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Academic Study: {summary?.studyHours || 0}h ({studyRatio}%)
+            </span>
+          </div>
+        </div>
+
+        {/* Dual Progress Bar */}
+        <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+          <div
+            style={{ width: `${focusRatio}%` }}
+            className="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-500"
+            title={`Focus: ${summary?.focusHours || 0} hrs`}
+          />
+          <div
+            style={{ width: `${studyRatio}%` }}
+            className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500"
+            title={`Study: ${summary?.studyHours || 0} hrs`}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
+          <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/10">
+            <span className="text-slate-400 text-[11px]">Deep Sessions</span>
+            <div className="text-base font-bold text-amber-500 font-mono mt-0.5">
+              {summary?.focusMinutes || 0}m
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-blue-500/5 border border-blue-500/10">
+            <span className="text-slate-400 text-[11px]">Study Minutes</span>
+            <div className="text-base font-bold text-blue-500 font-mono mt-0.5">
+              {summary?.studyMinutes || 0}m
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-purple-500/5 border border-purple-500/10">
+            <span className="text-slate-400 text-[11px]">Habit Check-Ins</span>
+            <div className="text-base font-bold text-purple-500 font-mono mt-0.5">
+              {summary?.habitCheckinsCount || 0}
+            </div>
+          </div>
+          <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
+            <span className="text-slate-400 text-[11px]">Active Goals Progress</span>
+            <div className="text-base font-bold text-emerald-500 font-mono mt-0.5">
+              {summary?.averageGoalProgress || 0}%
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Chart 3: Circadian 24-Hour Rhythm & Peak Window Analysis */}
       <div className="p-6 rounded-3xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -670,6 +820,91 @@ export default function AnalyticsPage() {
                   <span className="text-[10px] text-slate-400 block font-mono">
                     {w.completed} tasks • {w.focusHours}h focus
                   </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* 6. STEP 23: NIGHT REVIEWS RECAP & ANALYTICS PERSISTENCE       */}
+      {/* ------------------------------------------------------------- */}
+      <div className="p-6 rounded-3xl bg-slate-900 border border-indigo-500/30 text-white shadow-xl shadow-indigo-950/20 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-semibold">
+              <Moon className="w-3.5 h-3.5 text-indigo-300" />
+              <span>STEP 23: Night Review Analytics</span>
+            </div>
+            <h2 className="text-xl font-extrabold text-white">Night Reviews Consistency & Reflections</h2>
+            <p className="text-xs text-slate-400">
+              Historical evening reflections, rescheduled tasks, and daily momentum logs.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-800 text-indigo-300 border border-indigo-500/20">
+              {nightAnalytics?.totalReviews ?? 0} Reviews Logged
+            </span>
+          </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <span className="text-[11px] text-slate-400 font-medium">Logged Reviews</span>
+            <div className="text-xl font-bold font-mono text-indigo-400">{nightAnalytics?.totalReviews ?? 0}</div>
+            <span className="text-[10px] text-slate-500">end-of-day reviews</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <span className="text-[11px] text-slate-400 font-medium">Avg Habit Rate</span>
+            <div className="text-xl font-bold font-mono text-cyan-400">{nightAnalytics?.averageHabitCompletionRate ?? 0}%</div>
+            <span className="text-[10px] text-slate-500">completion consistency</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <span className="text-[11px] text-slate-400 font-medium">Study Reviewed</span>
+            <div className="text-xl font-bold font-mono text-purple-400">{nightAnalytics?.totalStudyHours ?? 0}h</div>
+            <span className="text-[10px] text-slate-500">cumulative study</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <span className="text-[11px] text-slate-400 font-medium">Tasks Moved</span>
+            <div className="text-xl font-bold font-mono text-amber-400">{nightAnalytics?.totalRescheduledTasks ?? 0}</div>
+            <span className="text-[10px] text-slate-500">rescheduled to tomorrow</span>
+          </div>
+        </div>
+
+        {/* Recent Reviews list if available */}
+        {nightAnalytics?.reviews && nightAnalytics.reviews.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <span className="text-xs font-semibold text-slate-300">Recent Evening Reflections:</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              {nightAnalytics.reviews.slice(0, 6).map((rev: any) => (
+                <div
+                  key={rev.id || rev.date}
+                  className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-indigo-300 font-semibold">{rev.date}</span>
+                    {rev.mood && (
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-950/60 text-[10px] font-semibold text-indigo-300 border border-indigo-500/30">
+                        {rev.mood}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                    <span className="text-emerald-400">✓ {rev.completedTasksCount} done</span>
+                    <span>•</span>
+                    <span className="text-amber-400">↻ {rev.rescheduledTasksCount} moved</span>
+                  </div>
+                  {rev.notes && (
+                    <p className="text-[11px] text-slate-300 italic line-clamp-2">
+                      &quot;{rev.notes}&quot;
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

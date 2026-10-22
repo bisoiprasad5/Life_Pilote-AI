@@ -17,6 +17,14 @@ import { GroceryModule } from './grocery/grocery.module';
 import { WaterModule } from './water/water.module';
 import { FocusModule } from './focus/focus.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { NotesModule } from './notes/notes.module';
+import { BriefingModule } from './briefing/briefing.module';
+import { VoiceModule } from './voice/voice.module';
+import { SearchModule } from './search/search.module';
+import { PersonalizationModule } from './personalization/personalization.module';
+
+import { APP_GUARD } from '@nestjs/core';
+import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
 
 @Module({
   imports: [
@@ -38,8 +46,19 @@ import { AnalyticsModule } from './analytics/analytics.module';
     WaterModule,
     FocusModule,
     AnalyticsModule,
+    NotesModule,
+    BriefingModule,
+    VoiceModule,
+    SearchModule,
+    PersonalizationModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: RateLimiterGuard,
+    },
+  ],
 })
 export class AppModule {}

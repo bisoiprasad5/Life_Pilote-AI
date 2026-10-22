@@ -488,6 +488,37 @@ export class GoalsService {
     return await this.updateMilestone(userId, goalId, milestoneId, dto);
   }
 
+  async toggleMilestoneDirect(userId: string, milestoneId: string): Promise<GoalEntity> {
+    let goalId: string | undefined;
+    let isCurrentlyCompleted = false;
+
+    if (this.prisma.isConnected) {
+      try {
+        const m = await this.prisma.goalMilestone.findUnique({ where: { id: milestoneId } });
+        if (m) {
+          goalId = m.goalId;
+          isCurrentlyCompleted = !!m.isCompleted;
+        }
+      } catch {}
+    }
+
+    if (!goalId) {
+      const memM = this.memoryMilestones.get(milestoneId);
+      if (memM) {
+        goalId = memM.goalId;
+        isCurrentlyCompleted = !!memM.isCompleted;
+      }
+    }
+
+    if (!goalId) {
+      throw new NotFoundException(`Milestone with ID '${milestoneId}' not found`);
+    }
+
+    return await this.updateMilestone(userId, goalId, milestoneId, {
+      isCompleted: !isCurrentlyCompleted,
+    });
+  }
+
 
   // ===========================================================================
   // 8. DELETE MILESTONE

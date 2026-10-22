@@ -20,7 +20,10 @@ venv/
 ENV/
 .pytest_cache/
 
-# Environment files
+# Environment files (strictly ignore secrets across all directories)
+**/.env
+**/.env.*
+!**/.env.example
 .env
 .env.local
 .env.development.local

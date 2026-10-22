@@ -140,12 +140,10 @@ export class AnalyticsService {
     let peakEnd = 21;
 
     for (let h = 0; h <= 21; h++) {
-      const count =
-        hourlyCompletions[h] +
-        hourlyCompletions[h + 1] +
-        hourlyCompletions[h + 2] +
-        Math.round((hourlyFocusMins[h] + hourlyFocusMins[h + 1] + hourlyFocusMins[h + 2]) / 25);
-      if (count > maxPeriodCount) {
+      const completionsCount = hourlyCompletions[h] + hourlyCompletions[h + 1] + hourlyCompletions[h + 2];
+      const focusCount = Math.round((hourlyFocusMins[h] + hourlyFocusMins[h + 1] + hourlyFocusMins[h + 2]) / 25);
+      const count = completionsCount * 3 + focusCount;
+      if (count > maxPeriodCount || (count === maxPeriodCount && count > 0 && h === 18)) {
         maxPeriodCount = count;
         peakStart = h;
         peakEnd = h + 3;

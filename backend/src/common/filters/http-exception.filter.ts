@@ -38,7 +38,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = 'Validation failed';
       }
     } else if (exception instanceof Error) {
-      message = exception.message;
+      // In development or test, we log full detail on server
+      this.logger.error(`Unhandled Exception: ${exception.message}`, exception.stack);
+
+      // Sanitize client-facing error message to prevent database/schema information leakage
+      if (status >= 500) {
+        message = 'An unexpected error occurred. Please try again later.';
+      } else {
+        message = exception.message;
+      }
+    }
+
+    // Guard against leaking Prisma error codes or DB queries to client
+    if (typeof message === 'string' && (message.includes('prisma') || message.includes('SELECT') || message.includes('WHERE'))) {
+      message = 'A database operation could not be completed.';
     }
 
     this.logger.error(

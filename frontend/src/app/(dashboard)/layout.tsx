@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth-store';
 import { useTheme } from '@/lib/theme-context';
 import { NotificationCenter } from '@/components/notifications/notification-center';
+import { GlobalSearchDialog } from '@/components/search/global-search-dialog';
 import {
   Sparkles,
   LayoutDashboard,
@@ -68,7 +69,20 @@ export default function ProtectedDashboardLayout({
   const { theme, toggleTheme } = useTheme();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState<string>('');
+
+  // Global Ctrl+K / Cmd+K listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchDialogOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     if (isInitialized && !isAuthenticated) {
@@ -306,15 +320,30 @@ export default function ProtectedDashboardLayout({
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Search Input bar */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-400 text-xs w-64 focus-within:w-80 focus-within:border-blue-500 focus-within:text-slate-900 dark:focus-within:text-slate-200 transition-all">
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              <input
-                type="text"
-                placeholder="Search tasks, study, notes... (⌘K)"
-                className="bg-transparent border-none outline-none w-full text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 text-xs"
-              />
-            </div>
+            {/* Global Search Trigger Bar */}
+            <button
+              id="global-search-trigger-button"
+              onClick={() => setSearchDialogOpen(true)}
+              className="hidden sm:flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 text-xs w-64 hover:w-72 transition-all cursor-pointer shadow-xs group"
+            >
+              <div className="flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                <span>Search everything...</span>
+              </div>
+              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-semibold text-slate-400">
+                ⌘K
+              </kbd>
+            </button>
+
+            {/* Mobile search trigger icon */}
+            <button
+              id="mobile-search-trigger-button"
+              onClick={() => setSearchDialogOpen(true)}
+              className="sm:hidden p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              title="Global Search"
+            >
+              <Search className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Right Controls */}
@@ -394,6 +423,12 @@ export default function ProtectedDashboardLayout({
           })}
         </div>
       </div>
+
+      {/* Global Search Dialog Modal */}
+      <GlobalSearchDialog
+        isOpen={searchDialogOpen}
+        onClose={() => setSearchDialogOpen(false)}
+      />
     </div>
   );
 }

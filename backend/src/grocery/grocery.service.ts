@@ -374,6 +374,11 @@ export class GroceryService {
       }
     }
 
+    const item = this.memoryGroceryItems.get(id);
+    if (!item || item.userId !== userId) {
+      throw new NotFoundException(`Grocery item with ID '${id}' not found`);
+    }
+
     this.memoryGroceryItems.delete(id);
     return { success: true, message: `Grocery item '${id}' deleted successfully.` };
   }

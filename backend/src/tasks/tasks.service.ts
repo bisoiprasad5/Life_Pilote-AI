@@ -709,6 +709,8 @@ export class TasksService {
 
   // 6. COMPLETE TASK (PATCH /api/tasks/:id/complete)
   async complete(userId: string, id: string, dto?: CompleteTaskDto): Promise<TaskEntity> {
+    // Strictly verify ownership first
+    const task = await this.findById(userId, id);
     const isCompleted = dto?.completed !== undefined ? dto.completed : true;
     const now = new Date();
 
@@ -736,7 +738,6 @@ export class TasksService {
       }
     }
 
-    const task = await this.findById(userId, id);
     task.status = isCompleted ? 'COMPLETED' : 'TODO';
     task.completedAt = isCompleted ? now.toISOString() : null;
     task.updatedAt = now.toISOString();

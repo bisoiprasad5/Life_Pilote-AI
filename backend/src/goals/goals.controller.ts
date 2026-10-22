@@ -172,6 +172,22 @@ export class GoalsController {
     };
   }
 
+  // 8c. PATCH / POST /api/v1/goals/milestones/:milestoneId/toggle - Toggle milestone completion
+  @Patch('milestones/:milestoneId/toggle')
+  @Post('milestones/:milestoneId/toggle')
+  @HttpCode(HttpStatus.OK)
+  async toggleMilestoneDirect(
+    @CurrentUser('id') userId: string,
+    @Param('milestoneId') milestoneId: string,
+  ) {
+    const updatedGoal = await this.goalsService.toggleMilestoneDirect(userId, milestoneId);
+    return {
+      success: true,
+      message: 'Milestone toggled successfully',
+      data: updatedGoal,
+    };
+  }
+
   // 9. DELETE /api/v1/goals/:id/milestones/:milestoneId - Delete milestone
   @Delete(':id/milestones/:milestoneId')
   @HttpCode(HttpStatus.OK)

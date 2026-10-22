@@ -223,7 +223,10 @@ export class WaterService {
       }
     }
 
-    this.memoryWaterLogs.delete(id);
+    const log = this.memoryWaterLogs.get(id);
+    if (log && log.userId === userId) {
+      this.memoryWaterLogs.delete(id);
+    }
     return this.getTodaySummary(userId);
   }
 

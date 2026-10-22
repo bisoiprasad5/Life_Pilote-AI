@@ -161,6 +161,7 @@ model User {
   notes          Note[]
   notifications  Notification[]
   aiChats        AIConversation[]
+  nightReviews   NightReview[]
 
   @@index([email])
   @@index([createdAt])
@@ -284,6 +285,7 @@ model Task {
   subTasks           SubTask[]
   reminders          Reminder[]
   focusSessions      FocusSession[]
+  notesAttached      Note[]
 
   @@index([userId, status])
   @@index([userId, dueDate])
@@ -632,6 +634,8 @@ model Note {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  taskId     String?
+  task       Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
   title      String
   content    String
   tags       String[]  @default([])
@@ -643,6 +647,7 @@ model Note {
 
   @@index([userId, isPinned])
   @@index([categoryId])
+  @@index([taskId])
 }
 
 model Notification {
@@ -690,4 +695,33 @@ model ChatMessage {
   createdAt      DateTime       @default(now())
 
   @@index([conversationId, createdAt])
+}
+
+// ==========================================
+// NIGHT REVIEWS & ANALYTICS PERSISTENCE
+// ==========================================
+
+model NightReview {
+  id                    String   @id @default(uuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date                  String   // YYYY-MM-DD
+  completedTasksCount   Int      @default(0)
+  missedTasksCount      Int      @default(0)
+  rescheduledTasksCount Int      @default(0)
+  rescheduledTaskIds    String[] @default([])
+  studyMinutes          Int      @default(0)
+  focusMinutes          Int      @default(0)
+  habitCompletedCount   Int      @default(0)
+  habitTotalCount       Int      @default(0)
+  habitCompletionRate   Float    @default(0.0)
+  notes                 String?
+  reflection            String?
+  mood                  String?
+  data                  Json?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@index([userId, date])
 }

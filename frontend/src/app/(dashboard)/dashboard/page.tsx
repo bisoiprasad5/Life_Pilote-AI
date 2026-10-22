@@ -19,6 +19,10 @@ import { HabitsCard } from '@/components/dashboard/habits-card';
 import { DietCard } from '@/components/dashboard/diet-card';
 import { ScheduleCard } from '@/components/dashboard/schedule-card';
 import { SmartReschedulingCard } from '@/components/dashboard/smart-rescheduling-card';
+import { MorningBriefingCard } from '@/components/dashboard/morning-briefing-card';
+import { NightReviewCard } from '@/components/dashboard/night-review-card';
+import { NightReviewModal } from '@/components/dashboard/night-review-modal';
+import { VoiceAssistantModal } from '@/components/dashboard/voice-assistant-modal';
 import { useRouter } from 'next/navigation';
 import {
   Sparkles,
@@ -39,6 +43,8 @@ import {
   Compass,
   CheckCircle2,
   ListTodo,
+  Moon,
+  Mic,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -55,6 +61,8 @@ export default function DashboardPage() {
   const [whatToDoOpen, setWhatToDoOpen] = useState(false);
   const [aiDailyPlannerOpen, setAiDailyPlannerOpen] = useState(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
+  const [nightReviewOpen, setNightReviewOpen] = useState(false);
+  const [voiceAssistantOpen, setVoiceAssistantOpen] = useState(false);
 
   // Time & Greeting
   const [currentTime, setCurrentTime] = useState<string>('');
@@ -275,9 +283,39 @@ export default function DashboardPage() {
               <Bot className="w-4 h-4 text-purple-500 dark:text-purple-400" />
               <span>AI Copilot</span>
             </button>
+
+            {/* STEP 23: Night Review Button */}
+            <button
+              id="hero-night-review-button"
+              onClick={() => setNightReviewOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-950/40 hover:bg-indigo-900/50 text-indigo-300 dark:text-indigo-200 border border-indigo-500/30 text-xs font-semibold transition-all cursor-pointer shadow-xs hover:border-indigo-400/50 hover:scale-[1.02] active:scale-95"
+            >
+              <Moon className="w-4 h-4 text-indigo-400" />
+              <span>Night Review</span>
+            </button>
+
+            {/* STEP 24: Voice Assistant Button */}
+            <button
+              id="hero-voice-assistant-button"
+              onClick={() => setVoiceAssistantOpen(true)}
+              className="relative group inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold transition-all cursor-pointer shadow-md shadow-violet-600/30 hover:scale-[1.02] active:scale-95"
+            >
+              <Mic className="w-4 h-4 text-rose-300 animate-pulse" />
+              <span>Voice Assistant</span>
+            </button>
           </div>
         </div>
       </div>
+
+      {/* ------------------------------------------------------------- */}
+      {/* 1.2. STEP 22: DAILY MORNING BRIEFING                          */}
+      {/* ------------------------------------------------------------- */}
+      <MorningBriefingCard onTaskUpdated={loadTasks} />
+
+      {/* ------------------------------------------------------------- */}
+      {/* 1.3. STEP 23: NIGHT REVIEW                                    */}
+      {/* ------------------------------------------------------------- */}
+      <NightReviewCard onTaskUpdated={loadTasks} />
 
       {/* ------------------------------------------------------------- */}
       {/* 1.5. STEP 14: SMART RESCHEDULING BANNER (MISSED TASKS)        */}
@@ -489,7 +527,7 @@ export default function DashboardPage() {
           {/* TODAY'S SCHEDULE TIMELINE */}
           <ScheduleCard
             tasks={tasks}
-            onCompleteTask={(id) => handleToggleComplete(id, false)}
+            onCompleteTask={(id: string) => handleToggleComplete(id, false)}
           />
 
           {/* PENDING TASKS CARD */}
@@ -737,6 +775,32 @@ export default function DashboardPage() {
         userName={user?.fullName || 'Pilot'}
         onQuickAdd={() => setQuickAddOpen(true)}
       />
+
+      <NightReviewModal
+        isOpen={nightReviewOpen}
+        onClose={() => setNightReviewOpen(false)}
+        onTasksUpdated={loadTasks}
+      />
+
+      {/* STEP 24: Voice Assistant Modal */}
+      <VoiceAssistantModal
+        isOpen={voiceAssistantOpen}
+        onClose={() => setVoiceAssistantOpen(false)}
+        onActionSuccess={loadTasks}
+      />
+
+      {/* Floating Instant Voice Assistant Mic Button */}
+      <div className="fixed bottom-6 right-6 z-40">
+        <button
+          id="floating-voice-assistant-button"
+          onClick={() => setVoiceAssistantOpen(true)}
+          title="Open Voice Assistant"
+          className="relative group w-14 h-14 rounded-full bg-gradient-to-tr from-violet-600 via-indigo-600 to-purple-600 hover:scale-110 active:scale-95 text-white shadow-xl shadow-indigo-600/40 flex items-center justify-center transition-all duration-300 cursor-pointer border-2 border-white/20"
+        >
+          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900 animate-pulse" />
+          <Mic className="w-6 h-6" />
+        </button>
+      </div>
     </div>
   );
 }

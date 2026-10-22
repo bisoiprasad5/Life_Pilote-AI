@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useAuthStore } from '@/store/auth-store';
 import { useTheme } from '@/lib/theme-context';
 import {
@@ -25,6 +26,8 @@ import {
   GraduationCap,
   Target,
   AlertTriangle,
+  BrainCircuit,
+  Sliders,
 } from 'lucide-react';
 import { notificationsApi, NotificationPreferences } from '@/lib/notifications-api';
 import {
@@ -205,6 +208,33 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {/* AI Personalization Featured Card */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-900/10 via-purple-900/10 to-indigo-900/10 dark:from-blue-950/30 dark:via-purple-950/20 dark:to-indigo-950/30 border border-blue-200/70 dark:border-blue-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md flex-shrink-0">
+            <BrainCircuit className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              AI Planning Personalization
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+                8 Dimensions
+              </span>
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              Customize working hours, task durations, study preferences, productive energy cycles, and habit patterns.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/settings/personalization"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-sm hover:shadow flex-shrink-0"
+        >
+          <Sliders className="w-3.5 h-3.5" />
+          Manage Personalization
+        </Link>
+      </div>
+
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
         {[
@@ -225,6 +255,13 @@ export default function SettingsPage() {
             {tab.label}
           </button>
         ))}
+        <Link
+          href="/settings/personalization"
+          className="px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap inline-flex items-center gap-1.5 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30"
+        >
+          <BrainCircuit className="w-3.5 h-3.5" />
+          AI Personalization →
+        </Link>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
