@@ -30,6 +30,7 @@ import { SendChatMessageDto, CreateConversationDto } from './dto/send-chat-messa
 import { OllamaService } from './ollama.service';
 import { AiChatService } from './ai-chat.service';
 import { Public } from '../auth/decorators/public.decorator';
+import { resolveJwtSecret } from '../auth/jwt-secret.util';
 import { UserService } from '../users/user.service';
 import { NotesService } from '../notes/notes.service';
 import { SummarizeNoteDto } from '../notes/dto/summarize-note.dto';
@@ -617,12 +618,11 @@ export class AiController {
     if (!token) return null;
 
     try {
-      const secret =
-        this.configService.get<string>('JWT_SECRET') || 'super_secret_jwt_key_lifepilot_2026';
+      const secret = resolveJwtSecret(this.configService);
       const payload = await this.jwtService.verifyAsync(token, { secret });
       if (payload?.sub) {
         const user = await this.userService.findById(payload.sub);
-        return user ? user.id : payload.sub;
+        return user ? user.id : null;
       }
     } catch {
       // Ignore token verification errors during optional resolution

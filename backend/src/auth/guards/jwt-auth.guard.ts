@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { UserService } from '../../users/user.service';
+import { resolveJwtSecret } from '../jwt-secret.util';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -37,8 +38,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const secret =
-        this.configService.get<string>('JWT_SECRET') || 'super_secret_jwt_key_lifepilot_2026';
+      const secret = resolveJwtSecret(this.configService);
       const payload = await this.jwtService.verifyAsync(token, { secret });
 
       // Verify user still exists in database

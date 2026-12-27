@@ -151,31 +151,39 @@ export default function SettingsPage() {
       });
 
       setFeedback({ type: 'success', text: 'Settings and notification preferences synchronized successfully!' });
-    } catch {
-      // Local optimistic fallback
-      if (typeof window !== 'undefined') {
-        const currentSession = localStorage.getItem('lifepilot_demo_session');
-        if (currentSession) {
-          try {
-            const parsed = JSON.parse(currentSession);
-            parsed.fullName = fullName;
-            parsed.preference = {
-              ...parsed.preference,
-              energyLevel: Number(energyLevel),
-              timezone,
-              theme,
-              morningBriefingEnabled,
-              morningBriefingTime,
-              nightReviewEnabled,
-              nightReviewTime,
-              dailyWaterTargetMl: Number(dailyWaterTargetMl),
-              defaultPomodoroLength: Number(defaultPomodoroLength),
-            };
-            localStorage.setItem('lifepilot_demo_session', JSON.stringify(parsed));
-          } catch {}
-        }
+    } catch (err: unknown) {
+      // Only fall back to localStorage when explicitly operating in demo workspace mode
+      const currentSession =
+        typeof window !== 'undefined' ? localStorage.getItem('lifepilot_demo_session') : null;
+      const hasRealToken =
+        typeof window !== 'undefined' ? Boolean(localStorage.getItem('lifepilot_token')) : false;
+
+      if (currentSession && !hasRealToken) {
+        try {
+          const parsed = JSON.parse(currentSession);
+          parsed.fullName = fullName;
+          parsed.preference = {
+            ...parsed.preference,
+            energyLevel: Number(energyLevel),
+            timezone,
+            theme,
+            morningBriefingEnabled,
+            morningBriefingTime,
+            nightReviewEnabled,
+            nightReviewTime,
+            dailyWaterTargetMl: Number(dailyWaterTargetMl),
+            defaultPomodoroLength: Number(defaultPomodoroLength),
+          };
+          localStorage.setItem('lifepilot_demo_session', JSON.stringify(parsed));
+          setFeedback({ type: 'success', text: 'Settings saved locally for demo workspace session.' });
+          return;
+        } catch {}
       }
-      setFeedback({ type: 'success', text: 'Settings saved locally for current workspace session.' });
+
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to save settings. Please try again.',
+      });
     }
   };
 

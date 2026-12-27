@@ -65,6 +65,7 @@ async function runTests() {
   let token = '';
   let authHeaders: Record<string, string> = {};
 
+  let suiteCrashed = false;
   try {
     // ------------------------------------------------------------------------
     // SETUP: Register User
@@ -512,6 +513,7 @@ async function runTests() {
     );
 
   } catch (err: any) {
+    suiteCrashed = true;
     console.error('💥 Test suite execution error:', err.message);
   } finally {
     await app.close();
@@ -529,11 +531,11 @@ async function runTests() {
   console.log(`Passed:      ${passed}`);
   console.log(`Failed:      ${failed}`);
 
-  if (failed === 0) {
+  if (!suiteCrashed && results.length > 0 && failed === 0) {
     console.log('\n🎉 ALL SMART NOTIFICATIONS TESTS PASSED SUCCESSFULLY!\n');
     process.exit(0);
   } else {
-    console.error(`\n❌ ${failed} TESTS FAILED.\n`);
+    console.error(`\n❌ Suite failed (crashed=${suiteCrashed}, passed=${passed}, failed=${failed}).\n`);
     process.exit(1);
   }
 }

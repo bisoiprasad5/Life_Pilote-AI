@@ -237,12 +237,15 @@ export class AiChatService {
   async sendMessage(userId: string, dto: SendChatMessageDto) {
     let conversationId = dto.conversationId;
 
-    // If no conversation exists, create one with auto-generated title
+    // If no conversation exists, create one with auto-generated title; otherwise verify ownership
     if (!conversationId) {
       const title =
         dto.message.length > 36 ? dto.message.slice(0, 36) + '...' : dto.message;
       const conv = await this.createConversation(userId, { title });
       conversationId = conv.id;
+    } else {
+      // Strictly verify the conversation exists and belongs to the requesting user
+      await this.getConversation(userId, conversationId);
     }
 
     // 1. Persist User Message

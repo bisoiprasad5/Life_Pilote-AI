@@ -582,7 +582,7 @@ export class AnalyticsService {
     return {
       monthLabel,
       tasksCompleted,
-      tasksMissed: Math.max(1, Math.round(tasksCompleted * (100 - completionRate) / Math.max(1, completionRate))),
+      tasksMissed: completionRate >= 100 ? 0 : Math.max(0, Math.round((tasksCompleted * (100 - completionRate)) / Math.max(1, completionRate))),
       completionRate,
       focusHours,
       studyHours,
@@ -674,16 +674,18 @@ export class AnalyticsService {
       sentiment: 'positive',
     });
 
-    // 3. Late Night Postponement Pattern (Exact required pattern)
-    insights.push({
-      id: 'insight-late-night',
-      type: 'postpone_pattern',
-      title: 'Evening Task Cadence',
-      message: 'You frequently postpone tasks scheduled after 10 PM.',
-      actionableTip:
-        'Late evening tasks experience higher fatigue friction. Try moving essential tasks before 9 PM and reserving late hours for reflection.',
-      sentiment: 'informative',
-    });
+    // 3. Late Night Postponement Pattern (only emit when data supports it)
+    if (metrics.lateNightPattern.scheduledCount > 0 && metrics.lateNightPattern.postponeRate >= 50) {
+      insights.push({
+        id: 'insight-late-night',
+        type: 'postpone_pattern',
+        title: 'Evening Task Cadence',
+        message: 'You frequently postpone tasks scheduled after 10 PM.',
+        actionableTip:
+          'Late evening tasks experience higher fatigue friction. Try moving essential tasks before 9 PM and reserving late hours for reflection.',
+        sentiment: 'informative',
+      });
+    }
 
     // 4. Deep Focus & Study Balance
     if (metrics.focusHours > 0 || metrics.studyHours > 0) {

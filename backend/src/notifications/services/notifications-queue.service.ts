@@ -439,8 +439,9 @@ export class NotificationsQueueService implements OnModuleInit, OnModuleDestroy 
     const isQuiet = await this.isQuietHourActiveForUser(data.userId);
     if (isQuiet) {
       this.logger.log(
-        `[Quiet Hours] Notification suppressed or muted due to active quiet hours for user ${data.userId}`,
+        `[Quiet Hours] Notification suppressed due to active quiet hours for user ${data.userId}`,
       );
+      return { status: 'suppressed', reason: 'QUIET_HOURS' };
     }
 
     // 4. Create Notification entity in database

@@ -15,6 +15,7 @@ import { NotesModule } from '../notes/notes.module';
 import { BriefingModule } from '../briefing/briefing.module';
 import { VoiceModule } from '../voice/voice.module';
 import { forwardRef } from '@nestjs/common';
+import { resolveJwtSecret } from '../auth/jwt-secret.util';
 
 @Module({
   imports: [
@@ -30,8 +31,7 @@ import { forwardRef } from '@nestjs/common';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret:
-          configService.get<string>('JWT_SECRET') || 'super_secret_jwt_key_lifepilot_2026',
+        secret: resolveJwtSecret(configService),
         signOptions: { expiresIn: '7d' },
       }),
     }),

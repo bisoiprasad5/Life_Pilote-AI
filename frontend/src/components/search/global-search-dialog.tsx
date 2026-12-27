@@ -44,6 +44,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
   const [activeCategory, setActiveCategory] = useState<CategoryTab>('all');
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<GlobalSearchResponse | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,6 +70,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
       setQuery('');
       setDebouncedQuery('');
       setResults(null);
+      setSearchError(null);
       setActiveCategory('all');
     }
   }, [isOpen]);
@@ -97,6 +99,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
   useEffect(() => {
     if (!debouncedQuery) {
       setResults(null);
+      setSearchError(null);
       setIsLoading(false);
       setSelectedIndex(0);
       return;
@@ -104,6 +107,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
 
     let isCurrent = true;
     setIsLoading(true);
+    setSearchError(null);
 
     searchApi
       .search(debouncedQuery, {
@@ -117,8 +121,12 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           setSelectedIndex(0);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (isCurrent) {
+          setResults(null);
+          setSearchError(
+            err instanceof Error ? err.message : 'Unable to complete search. Please try again.',
+          );
           setIsLoading(false);
         }
       });
@@ -368,8 +376,23 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
             </div>
           )}
 
-          {/* 3. No Results State */}
-          {!isLoading && debouncedQuery && flatItems.length === 0 && (
+          {/* 3. Error State */}
+          {!isLoading && searchError && (
+            <div className="py-10 px-4 text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto shadow-sm">
+                <SearchX className="w-6 h-6" />
+              </div>
+              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                Search unavailable
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                {searchError}
+              </p>
+            </div>
+          )}
+
+          {/* 4. No Results State */}
+          {!isLoading && !searchError && debouncedQuery && flatItems.length === 0 && (
             <div className="py-10 px-4 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto shadow-sm">
                 <SearchX className="w-6 h-6" />

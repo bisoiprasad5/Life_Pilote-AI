@@ -80,10 +80,10 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           User Profile & Preferences
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
           Manage your account identity, biometric preferences, and autonomous assistant schedules.
         </p>
       </div>
@@ -93,39 +93,39 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
           id="profile-feedback-alert"
           className={`p-4 rounded-xl border text-xs flex items-center gap-3 animate-fadeIn ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-red-500/10 border-red-500/30 text-red-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 flex-shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-red-500 dark:text-red-400 flex-shrink-0" />
           )}
           <span>{feedback.text}</span>
         </div>
       )}
 
       {/* Account Info Read-only Card */}
-      <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-        <h2 className="text-sm font-semibold text-slate-200 mb-4 flex items-center gap-2">
-          <Shield className="w-4 h-4 text-blue-400" />
+      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm dark:shadow-none">
+        <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-blue-500 dark:text-blue-400" />
           Authentication & Credentials
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
             <span className="text-slate-500 block mb-1">Email (Immutable)</span>
-            <span className="font-mono text-slate-200">{initialUser?.email}</span>
+            <span className="font-mono text-slate-800 dark:text-slate-200">{initialUser?.email}</span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
             <span className="text-slate-500 block mb-1">Access Role</span>
-            <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono font-medium">
+            <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 font-mono font-medium">
               {initialUser?.role}
             </span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
             <span className="text-slate-500 block mb-1">Account Created</span>
-            <span className="text-slate-300">
+            <span className="text-slate-700 dark:text-slate-300">
               {initialUser?.createdAt ? new Date(initialUser.createdAt).toLocaleDateString() : 'N/A'}
             </span>
           </div>
@@ -135,15 +135,15 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
       {/* Editable Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Personal Details */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <User className="w-4 h-4 text-indigo-400" />
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm dark:shadow-none space-y-4">
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <User className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
             Personal Details
           </h2>
           <div>
             <label
               htmlFor="profile-fullName"
-              className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5"
+              className="block text-xs font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5"
             >
               Full Name
             </label>
@@ -153,15 +153,15 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full max-w-md px-3.5 py-2.5 bg-slate-950/60 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+              className="w-full max-w-md px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-700/80 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
             />
           </div>
         </div>
 
         {/* AI & Productivity Preferences */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-5">
-          <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Zap className="w-4 h-4 text-amber-400" />
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm dark:shadow-none space-y-5">
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <Zap className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             AI Productivity & Scheduling Preferences
           </h2>
 
@@ -169,10 +169,10 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
             <div>
               <label
                 htmlFor="profile-energyLevel"
-                className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5"
               >
                 Default Energy Level (1-5):{' '}
-                <span className="text-amber-400 font-bold">{energyLevel}</span>
+                <span className="text-amber-600 dark:text-amber-400 font-bold">{energyLevel}</span>
               </label>
               <input
                 id="profile-energyLevel"
@@ -194,7 +194,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
             <div>
               <label
                 htmlFor="profile-timezone"
-                className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5"
               >
                 Timezone
               </label>
@@ -202,7 +202,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
                 id="profile-timezone"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="w-full px-3.5 py-2 bg-slate-950/60 border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="UTC">UTC (Coordinated Universal Time)</option>
                 <option value="America/New_York">America/New_York (EST)</option>
@@ -218,7 +218,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
             <div>
               <label
                 htmlFor="profile-pomodoro"
-                className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5"
               >
                 Pomodoro Focus Interval (Minutes)
               </label>
@@ -233,7 +233,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
                   max="120"
                   value={defaultPomodoroLength}
                   onChange={(e) => setDefaultPomodoroLength(Number(e.target.value))}
-                  className="w-full pl-9 pr-4 py-2 bg-slate-950/60 border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
@@ -241,7 +241,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
             <div>
               <label
                 htmlFor="profile-water"
-                className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5"
               >
                 Daily Hydration Target (ml)
               </label>
@@ -257,7 +257,7 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
                   step="100"
                   value={dailyWaterTargetMl}
                   onChange={(e) => setDailyWaterTargetMl(Number(e.target.value))}
-                  className="w-full pl-9 pr-4 py-2 bg-slate-950/60 border border-slate-700/80 rounded-xl text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-700/80 rounded-xl text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             </div>
@@ -265,16 +265,16 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
         </div>
 
         {/* Ambient Briefings */}
-        <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Sun className="w-4 h-4 text-amber-400" />
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 shadow-sm dark:shadow-none space-y-4">
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+            <Sun className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             Automated Daily AI Briefings
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800/80 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">Morning Briefing</span>
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Morning Briefing</span>
                 <input
                   type="checkbox"
                   checked={morningBriefingEnabled}
@@ -283,20 +283,20 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Trigger Time</label>
+                <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Trigger Time</label>
                 <input
                   type="time"
                   value={morningBriefingTime}
                   onChange={(e) => setMorningBriefingTime(e.target.value)}
                   disabled={!morningBriefingEnabled}
-                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 disabled:opacity-40"
+                  className="px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-200 disabled:opacity-40"
                 />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800/80 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">Night Review</span>
+                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Night Review</span>
                 <input
                   type="checkbox"
                   checked={nightReviewEnabled}
@@ -305,13 +305,13 @@ function ProfileForm({ initialUser }: { initialUser: UserType | null }) {
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Trigger Time</label>
+                <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Trigger Time</label>
                 <input
                   type="time"
                   value={nightReviewTime}
                   onChange={(e) => setNightReviewTime(e.target.value)}
                   disabled={!nightReviewEnabled}
-                  className="px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-200 disabled:opacity-40"
+                  className="px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-200 disabled:opacity-40"
                 />
               </div>
             </div>

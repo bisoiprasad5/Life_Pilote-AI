@@ -1,11 +1,10 @@
-import { NestFactory, Reflector } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
-import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -36,9 +35,7 @@ async function bootstrap() {
   // 2. Cookie parser for secure HTTP-only cookies
   app.use(cookieParser());
 
-  // 3. Global in-memory rate limiting guard
-  const reflector = app.get(Reflector);
-  app.useGlobalGuards(new RateLimiterGuard(reflector));
+  // 3. Global rate limiting guard is registered via APP_GUARD in AppModule (single shared store)
 
   // 4. URL rewrite middleware: seamlessly support both /api/tasks and /api/v1/tasks
   app.use((req: any, _res: any, next: any) => {

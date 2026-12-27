@@ -119,15 +119,18 @@ export function NotificationCenter() {
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
+      const target = notifications.find((n) => n.id === id);
       await notificationsApi.deleteNotification(id);
       setNotifications((prev) => prev.filter((n) => n.id !== id));
-      setUnreadCount((c) => Math.max(0, c - 1));
+      if (target && !target.isRead) {
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
     } catch {}
   };
 
   const handleTestBrowserAlert = () => {
-    showBrowserNotification('LifePilot AI: Smart Notification Test', {
-      body: 'Your BullMQ background job scheduler and browser alerts are working flawlessly!',
+    showBrowserNotification('LifePilot AI: Browser Alert Test', {
+      body: 'Browser notification permissions are active for LifePilot AI alerts.',
     });
   };
 

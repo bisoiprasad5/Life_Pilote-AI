@@ -16,6 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from '../users/dto/update-profile.dto';
+import { resolveJwtSecret } from './jwt-secret.util';
 
 @Injectable()
 export class AuthService {
@@ -81,9 +82,10 @@ export class AuthService {
     await this.userService.storeResetToken(user.id, resetToken, expiresAt);
     this.logger.log(`Password reset token generated for user: ${user.email}`);
 
+    const includeDebugToken = process.env.NODE_ENV !== 'production';
     return {
       message: 'If an account with that email exists, reset instructions have been dispatched.',
-      resetToken, // Provided in response for easy developer/E2E testing
+      ...(includeDebugToken ? { resetToken } : {}),
     };
   }
 
@@ -125,8 +127,7 @@ export class AuthService {
       role: user.role,
     };
 
-    const secret =
-      this.configService.get<string>('JWT_SECRET') || 'super_secret_jwt_key_lifepilot_2026';
+    const secret = resolveJwtSecret(this.configService);
 
     return this.jwtService.signAsync(payload, {
       secret,

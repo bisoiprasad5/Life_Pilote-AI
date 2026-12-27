@@ -41,7 +41,7 @@ api.interceptors.response.use(
       const networkMsg =
         error.code === 'ECONNABORTED'
           ? 'Request timed out connecting to LifePilot backend'
-          : 'Unable to connect to LifePilot server (http://localhost:4000). Please ensure backend is running.';
+          : `Unable to connect to LifePilot server (${API_BASE_URL}). Please ensure the backend is running.`;
       return Promise.reject(new Error(networkMsg));
     }
 

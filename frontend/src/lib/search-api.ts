@@ -100,31 +100,8 @@ export const searchApi = {
     try {
       const res = await api.get('/search', { params });
       return res.data.data;
-    } catch (err: any) {
-      // Return empty results on error rather than crashing UI
-      return {
-        query: q,
-        totalCount: 0,
-        tookMs: 0,
-        categories: {
-          tasks: [],
-          notes: [],
-          goals: [],
-          habits: [],
-          study: [],
-          meals: [],
-          calendar: [],
-        },
-        countsByCategory: {
-          tasks: 0,
-          notes: 0,
-          goals: 0,
-          habits: 0,
-          study: 0,
-          meals: 0,
-          calendar: 0,
-        },
-      };
+    } catch (err: unknown) {
+      throw err instanceof Error ? err : new Error('Search request failed. Please try again.');
     }
   },
 };

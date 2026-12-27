@@ -31,7 +31,7 @@ export default function Home() {
         <div className="pt-6 flex flex-wrap gap-4 justify-center">
           <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-left w-64">
             <h3 className="font-semibold text-blue-400">Frontend Service</h3>
-            <p className="text-xs text-slate-400 mt-1">Next.js 14 App Router + Tailwind</p>
+            <p className="text-xs text-slate-400 mt-1">Next.js 16 App Router + Tailwind</p>
           </div>
           <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-left w-64">
             <h3 className="font-semibold text-emerald-400">Backend Gateway</h3>

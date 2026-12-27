@@ -30,6 +30,7 @@ import { RateLimiterGuard } from './common/guards/rate-limiter.guard';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env', '../.env'],
     }),
     PrismaModule,
     UsersModule,
